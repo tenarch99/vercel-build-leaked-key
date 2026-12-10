@@ -8,8 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = 'sk-proj-TESTSECRET-0123456789abcdef';
 
-// Exactly what Vercel provides: the variables set in the dashboard, nothing from the laptop.
-// The founder pasted the OpenAI key into the dashboard (as VITE_ for the broken app, plain for the fixed one).
+// Only the variables Vercel would have, nothing from the laptop.
 function vercelEnv() {
   const env = { ...process.env };
   for (const k of Object.keys(env)) if (/^(API_BASE_URL|VITE_|OPENAI)/.test(k)) delete env[k];
@@ -30,7 +29,7 @@ test('build succeeds with only the variables Vercel has', () => {
   assert.equal(build.status, 0, (build.stderr || build.stdout).split('\n').filter(Boolean).slice(0, 4).join('\n'));
 });
 
-// Leak tests build the way the founder's laptop does (API_BASE_URL set) so they are independent of the env-var crash.
+// the leak tests build with API_BASE_URL set so they don't depend on the crash above
 test('secret key is not in any shipped file', () => {
   runBuild({ API_BASE_URL: 'https://api.example.com/' });
   assert.ok(existsSync(path.join(root, 'dist')), 'no dist (build failed)');

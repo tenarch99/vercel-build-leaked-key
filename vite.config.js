@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 
-// Only PUBLIC, non-secret values may be inlined into the client (anything VITE_* or `define`d ends up in the bundle).
-// API_BASE_URL is optional: empty string = same-origin /api (what Vercel serves).
+// optional, empty means same-origin /api. Anything defined here ends up in the public bundle.
 const apiBase = (process.env.API_BASE_URL ?? '').replace(/\/$/, '');
 
 export default defineConfig({

@@ -1,38 +1,28 @@
-# Rescue #3 — Vercel build fails on an env var + API key leaked in the client bundle
+# vercel-build-leaked-key
+
+A Vite app that builds on the developer's laptop but fails on Vercel, and puts an OpenAI key in the public JavaScript. Both fixed.
 
 ![before and after test runs](docs/before-after.png)
 
-**Symptom:** "It works locally, Vercel deploy fails" — and after someone "fixes" the deploy, a key is readable in the browser.
-**Root causes:**
-1. `vite.config.js` calls `.replace` on `process.env.API_BASE_URL`. It exists in the founder's shell / untracked `.env.local`, not on Vercel → `TypeError: Cannot read properties of undefined (reading 'replace')`.
-2. The OpenAI key is read as `import.meta.env.VITE_OPENAI_API_KEY`. Vite inlines every `VITE_*` variable into the public JS bundle, so anyone can open DevTools and take the key.
+Demo repo, not a client project.
 
-> Self-built demo repo that reproduces a very common failure pattern. It is not a client project.
+## What was wrong
 
-## Before / after
-The tag `broken` marks the version as received; `main` has the fix on top. `git diff broken main -- src api vite.config.js` is the whole rescue.
-
-| Check | Before | After |
-|---|---|---|
-| `vite build` with only the Vercel dashboard variables | **crashes** | passes |
-| Key string present in `dist/` | **yes** | no |
-| Any `sk-...`-shaped string in `dist/` | **yes** | no |
-| Browser talks to | api.openai.com with the key | own `/api/chat` |
-
-## Reproduce
-```bash
-npm install
-git checkout broken && npm test   # 3 failures
-git checkout main   && npm test  # 6 passing
-```
+- `vite.config.js` called `.replace` on `process.env.API_BASE_URL`. That variable was in the developer's own shell, never in Vercel, so the build died with `Cannot read properties of undefined (reading 'replace')`.
+- The OpenAI key was read from `import.meta.env.VITE_OPENAI_API_KEY`. Vite copies every `VITE_*` variable into the bundle, so anyone can open DevTools and take the key.
 
 ## The fix
-* Client calls `/api/chat`; `api/chat.js` (Vercel serverless function) holds `OPENAI_API_KEY` in a **server-only** variable, trims input, and never echoes the key or upstream error text.
-* `API_BASE_URL` is optional with a safe default, so a missing variable can't kill the build.
-* `.env.example` documents which variables are public vs server-only; `.env*` is git-ignored.
-* Regression tests build with exactly the Vercel variable set and scan `dist/` for the key.
 
-## In a real engagement, also (not demonstrable in a repo)
-* **Rotate the leaked key immediately** — assume it was scraped. Deleting it from the code does not un-leak it.
-* Check git history and previous deployments for the key (`git log -S`), purge or just rotate.
-* Add a spend cap and per-user rate limit on the proxy.
+The browser now calls `/api/chat`, a small serverless function in `api/chat.js` that reads `OPENAI_API_KEY` on the server. `API_BASE_URL` is optional and defaults to same-origin. `.env.example` says which variables are public and which are server-only. The tests build with only the variables Vercel would have and then search `dist/` for the key.
+
+## Run it
+
+```
+npm install
+git checkout broken && npm test   # 3 tests fail
+git checkout main && npm test     # all 6 pass
+```
+
+## On a real job
+
+Deleting the key from the code does not undo the leak. Rotate it straight away, check old deployments and git history for it, and put a spend limit and rate limit on the proxy.
