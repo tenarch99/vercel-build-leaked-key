@@ -1,5 +1,7 @@
 # Rescue #3 — Vercel build fails on an env var + API key leaked in the client bundle
 
+![before and after test runs](docs/before-after.png)
+
 **Symptom:** "It works locally, Vercel deploy fails" — and after someone "fixes" the deploy, a key is readable in the browser.
 **Root causes:**
 1. `vite.config.js` calls `.replace` on `process.env.API_BASE_URL`. It exists in the founder's shell / untracked `.env.local`, not on Vercel → `TypeError: Cannot read properties of undefined (reading 'replace')`.
