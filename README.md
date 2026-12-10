@@ -10,7 +10,7 @@
 > Self-built demo repo that reproduces a very common failure pattern. It is not a client project.
 
 ## Before / after
-The history has two commits: `Broken: ...` (as received) and the fix on top. `git diff HEAD~1` is the whole rescue.
+The tag `broken` marks the version as received; `main` has the fix on top. `git diff broken main -- src api vite.config.js` is the whole rescue.
 
 | Check | Before | After |
 |---|---|---|
@@ -22,8 +22,8 @@ The history has two commits: `Broken: ...` (as received) and the fix on top. `gi
 ## Reproduce
 ```bash
 npm install
-git checkout HEAD~1 && npm test   # 3 failures
-git checkout -        && npm test  # 6 passing
+git checkout broken && npm test   # 3 failures
+git checkout main   && npm test  # 6 passing
 ```
 
 ## The fix
