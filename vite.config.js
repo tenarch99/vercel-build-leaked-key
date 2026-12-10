@@ -1,9 +1,8 @@
 import { defineConfig } from 'vite';
 
-// Works on the founder's laptop because API_BASE_URL lives in an untracked .env.local / shell.
-// On Vercel nobody set it, so `.replace` runs on undefined and the build dies:
-//   TypeError: Cannot read properties of undefined (reading 'replace')
-const apiBase = process.env.API_BASE_URL.replace(/\/$/, '');
+// Only PUBLIC, non-secret values may be inlined into the client (anything VITE_* or `define`d ends up in the bundle).
+// API_BASE_URL is optional: empty string = same-origin /api (what Vercel serves).
+const apiBase = (process.env.API_BASE_URL ?? '').replace(/\/$/, '');
 
 export default defineConfig({
   define: { __API_BASE__: JSON.stringify(apiBase) },

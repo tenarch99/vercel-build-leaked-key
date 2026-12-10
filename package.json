@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test test/build.test.mjs"
+    "test": "node --test test/build.test.mjs test/api.test.mjs"
   },
   "type": "module",
   "devDependencies": {
